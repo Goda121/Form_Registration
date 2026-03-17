@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Developer View - Student Submissions</title>
+    <link rel="icon" type="image/jpeg" href="https://static.vecteezy.com/system/resources/thumbnails/019/153/476/small/checklist-is-completed-by-hand-and-pen-document-for-testing-filling-out-exam-form-vector.jpg">
+    <link type="text/css" rel="stylesheet" href="form_css.css">
+    <!-- Include SheetJS for Excel export -->
+    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+    <style>
+        .developer-container {
+            width: 100%;
+            max-width: 800px;
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            display: none; /* Hidden until password check */
+        }
+
+        #loginSection {
+            align-items: center;
+            background-color: #fff;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            max-width: 400px;
+            width: 100%;
+        }
+
+        .data-card {
+            background-color: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 5px solid #2ecc71;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .course-item {
+            display: flex;
+            justify-content: space-between;
+            background: #fff;
+            padding: 10px;
+            margin-bottom: 5px;
+            border-radius: 4px;
+            border: 1px solid #eee;
+        }
+
+        .action-btns {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .clear-btn { background-color: #37c02b; color: white; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        .export-btn { background-color: #f39c12; color: white; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        .excel-btn { background-color: #10ddc2; color: white; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        .clear-btn:hover { background-color: #c0392b; }
+        .export-btn:hover { background-color: #e67e22; }
+        .excel-btn:hover { background-color: #292191; }
+    </style>
+</head>
+
+<body style="display: flex; justify-content: center; align-items: center; min-height: 100vh; padding-top: 50px; background-image: radial-gradient(circle at right, rgb(211, 197, 197) , rgb(95, 95, 192)); background-size:cover;">
+    
+    <!-- Privacy/Login Section -->
+    <div  id="loginSection">
+        <h2>Developer Access</h2>
+        <p>Please enter password to view submissions:</p>
+        <div class="input-group">
+            <input type="password" id="devPassword" placeholder="Password">
+        </div>
+        <button id="loginBtn" class="primary-btn">Login</button>
+        <p id="loginError" style="color: red; display: none; margin-top: 10px;">Incorrect Password!</p>
+    </div>
+
+    <!-- Protected Content -->
+    <div class="developer-container" id="devContainer">
+        <h2>Developer Dashboard</h2>
+        <div class="action-btns">
+            <button id="exportExcel" class="excel-btn">Export Excel</button>
+            <button id="exportData" class="export-btn">Export JSON</button>
+            <button id="clearSubmissions" class="clear-btn">Clear All</button>
+            <a href="Form1.html" class="secondary-btn" style="text-decoration: none; display: inline-block; width: auto; padding: 10px 15px; background-color: black;">Back to Form</a>
+        </div>
+        <div id="submissionsList"></div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const loginSection = document.getElementById('loginSection');
+            const devContainer = document.getElementById('devContainer');
+            const loginBtn = document.getElementById('loginBtn');
+            const devPassword = document.getElementById('devPassword');
+            const loginError = document.getElementById('loginError');
+            
+            const submissionsList = document.getElementById('submissionsList');
+            const clearSubmissionsBtn = document.getElementById('clearSubmissions');
+            const exportDataBtn = document.getElementById('exportData');
+            const exportExcelBtn = document.getElementById('exportExcel');
+
+            // Simple private access check (Password is "Amira_cs")
+            const DEV_PASSWORD = "Amira_cs";
+
+            loginBtn.addEventListener('click', () => {
+                if (devPassword.value === DEV_PASSWORD) {
+                    loginSection.style.display = 'none';
+                    devContainer.style.display = 'block';
+                    displaySubmissions();
+                } else {
+                    loginError.style.display = 'block';
+                    devPassword.value = '';
+                }
+            });
+
+            // Enter key support for login
+            devPassword.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') loginBtn.click();
+            });
+
+            function displaySubmissions() {
+                const submissions = JSON.parse(localStorage.getItem('studentSubmissions') || '[]');
+                submissionsList.innerHTML = '';
+
+                if (submissions.length === 0) {
+                    submissionsList.innerHTML = '<p style="text-align: center; color: #888;">No submissions yet.</p>';
+                    return;
+                }
+
+                submissions.reverse().forEach((data, index) => {
+                    // Logic to handle email and phone lists
+                    // Ensure they are arrays even if missing from old data
+                    const emailsArr = Array.isArray(data.emails) ? data.emails : (data.studentEmail ? [data.studentEmail] : []);
+                    const phonesArr = Array.isArray(data.phones) ? data.phones : (data.studentPhone ? [data.studentPhone] : []);
+
+                    const emailItems = (emailsArr.length > 0) 
+                        ? emailsArr.map(email => `<div class="contact-item" style="font-size: 0.9em; padding: 6px 10px; background: #f4ecf7; color: #6c3483; margin-bottom: 4px; border-radius: 4px; border-left: 3px solid #9b59b6; word-break: break-all;">${email}</div>`).join('')
+                        : '<div style="color: #888; font-style: italic;">No emails provided</div>';
+
+                    const phoneItems = (phonesArr.length > 0)
+                        ? phonesArr.map(phone => `<div class="contact-item" style="font-size: 0.9em; padding: 6px 10px; background: #fef5e7; color: #a04000; margin-bottom: 4px; border-radius: 4px; border-left: 3px solid #e67e22;">${phone}</div>`).join('')
+                        : '<div style="color: #888; font-style: italic;">No phones provided</div>';
+
+                    const card = document.createElement('div');
+                    card.className = 'data-card';
+                    card.innerHTML = `
+                        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #ddd; margin-bottom: 10px; padding-bottom: 5px;">
+                            <h4 style="margin: 0;">Submission #${submissions.length - index}</h4>
+                            <small>${data.timestamp}</small>
+                        </div>
+                        <div style="margin-bottom: 15px; padding: 12px; background: #ebf5ff; border-radius: 6px; border-left: 5px solid #007bff; box-shadow: inset 0 1px 2px rgba(0,0,0,0.05);">
+                            <p style="margin: 0; font-size: 1.1em; font-weight: 700; color: #0056b3; display: flex; align-items: center;">
+                                <span style="margin-right: 10px;">🎓</span>
+                                Student Level: <span style="margin-left: 5px; text-transform: uppercase;">${data.studentLevel || 'NOT SPECIFIED'}</span>
+                            </p>
+                        </div>
+                        <p><strong>Student Name:</strong> ${data.studentName}</p>
+                        <p><strong>Student Code:</strong> ${data.studentCode}</p>
+                        
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                            <div>
+                                <h5 style="margin-bottom: 8px; color: #8e44ad; display: flex; align-items: center;">
+                                    <span style="margin-right: 5px;">✉️</span> Emails
+                                </h5>
+                                <div class="contact-list">${emailItems}</div>
+                            </div>
+                            <div>
+                                <h5 style="margin-bottom: 8px; color: #d35400; display: flex; align-items: center;">
+                                    <span style="margin-right: 5px;">📞</span> Phones
+                                </h5>
+                                <div class="contact-list">${phoneItems}</div>
+                            </div>
+                        </div>
+
+                        <h5>Courses:</h5>
+                        <div>
+                            ${(data.courses && data.courses.length > 0) 
+                                ? data.courses.map(c => `<div class="course-item"><span>${c.name}</span><strong>${c.hours} H</strong></div>`).join('')
+                                : '<div style="color: #888;">No courses recorded</div>'}
+                        </div>
+                    `;
+                    submissionsList.appendChild(card);
+                });
+            }
+
+            // Export data to a permanent JSON file
+            exportDataBtn.addEventListener('click', () => {
+                const submissions = localStorage.getItem('studentSubmissions') || '[]';
+                const blob = new Blob([submissions], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `student_submissions_${new Date().toISOString().split('T')[0]}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            });
+
+            // Export to Excel using SheetJS
+            exportExcelBtn.addEventListener('click', () => {
+                const submissions = JSON.parse(localStorage.getItem('studentSubmissions') || '[]');
+                if (submissions.length === 0) {
+                    alert('No data to export!');
+                    return;
+                }
+
+                const excelData = [];
+                submissions.forEach(sub => {
+                    // Normalize emails and phones for export
+                    const emailsArr = Array.isArray(sub.emails) ? sub.emails : (sub.studentEmail ? [sub.studentEmail] : []);
+                    const phonesArr = Array.isArray(sub.phones) ? sub.phones : (sub.studentPhone ? [sub.studentPhone] : []);
+                    
+                    const emailsStr = emailsArr.join(', ');
+                    const phonesStr = phonesArr.join(', ');
+                    
+                    if (sub.courses && sub.courses.length > 0) {
+                        sub.courses.forEach(course => {
+                            excelData.push({
+                                'Submission Date': sub.timestamp,
+                                'Level': sub.studentLevel,
+                                'Student Name': sub.studentName,
+                                'Student Code': sub.studentCode,
+                                'Emails': emailsStr,
+                                'Phones': phonesStr,
+                                'Course Name': course.name,
+                                'Hours': course.hours
+                            });
+                        });
+                    } else {
+                        excelData.push({
+                            'Submission Date': sub.timestamp,
+                            'Level': sub.studentLevel,
+                            'Student Name': sub.studentName,
+                            'Student Code': sub.studentCode,
+                            'Emails': emailsStr,
+                            'Phones': phonesStr,
+                            'Course Name': 'N/A',
+                            'Hours': '0'
+                        });
+                    }
+                });
+
+                const worksheet = XLSX.utils.json_to_sheet(excelData);
+                const workbook = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(workbook, worksheet, "Submissions");
+                XLSX.writeFile(workbook, `student_submissions_${new Date().toISOString().split('T')[0]}.xlsx`);
+            });
+
+            clearSubmissionsBtn.addEventListener('click', () => {
+                if (confirm('Permanently clear all data?')) {
+                    localStorage.removeItem('studentSubmissions');
+                    displaySubmissions();
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>
